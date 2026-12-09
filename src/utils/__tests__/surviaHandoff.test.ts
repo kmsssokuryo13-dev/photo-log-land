@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isoDate, parseManifest, readHandoffRef, receiveFromSurvia, sendMarksToSurvia, stripHandoffRef } from '../surviaHandoff';
+import { isoDate, orderBySurvia, parseManifest, readHandoffRef, receiveFromSurvia, sendMarksToSurvia, stripHandoffRef } from '../surviaHandoff';
 
 // SURVIA との受け渡し（土地）。架空のデータだけ。
 const TOKEN = 'A'.repeat(43);
@@ -65,5 +65,16 @@ describe('受け取りと戻し', () => {
   it('撮影日は YYYY-MM-DD（無ければ空）', () => {
     expect(isoDate(new Date(2025, 10, 3, 12).getTime())).toBe('2025-11-03');
     expect(isoDate(undefined)).toBe('');
+  });
+});
+
+describe('点の並び', () => {
+  const pts = (...names: string[]) => names.map((pointName) => ({ pointName }));
+  it('SURVIA の境界点の順にする（無い点は後ろに今の並び）', () => {
+    const marks = [{ name: 'P10', markType: '' }, { name: 'ｐ２', markType: '' }, { name: 'P1', markType: '' }];
+    expect(orderBySurvia(pts('P1', 'P10', 'X', 'p2', 'A'), marks).map((p) => p.pointName)).toEqual(['P10', 'p2', 'P1', 'X', 'A']);
+  });
+  it('SURVIA から開いていなければ並びは変えない', () => {
+    expect(orderBySurvia(pts('B', 'A'), []).map((p) => p.pointName)).toEqual(['B', 'A']);
   });
 });
