@@ -21,6 +21,19 @@ export type SurviaManifest = { siteName: string; marks: SurviaMark[]; photos: { 
 /** SURVIA へ戻す点。photoDates は左・右の写真の撮影日（YYYY-MM-DD か空）。 */
 export type SurviaPoint = { name: string; markType: string; photoDates: [string, string] };
 
+/**
+ * 点を SURVIA の境界点の並び（marks の順）にする（2026-12-09 ユーザー「名前順でなく SURVIA の境界点の順番」）。
+ * marks に無い点は後ろに、今の並びのまま。点名は全角半角・前後の空白を問わない。
+ */
+export const orderBySurvia = <T extends { pointName: string }>(points: T[], marks: SurviaMark[]): T[] => {
+  if (marks.length === 0) return points;
+  const key = (s: string) => s.normalize('NFKC').trim();
+  const rank = new Map<string, number>();
+  marks.forEach((m, i) => { if (!rank.has(key(m.name))) rank.set(key(m.name), i); });
+  const at = (p: T) => rank.get(key(p.pointName)) ?? Number.MAX_SAFE_INTEGER;
+  return points.map((p, i) => ({ p, i })).sort((a, b) => at(a.p) - at(b.p) || a.i - b.i).map(({ p }) => p);
+};
+
 /** URL の # の後ろから受け渡し口を読む。形が違えば null。 */
 export const readHandoffRef = (hash = ''): SurviaRef | null => {
   const q = hash.indexOf('?');

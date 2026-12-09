@@ -11,7 +11,7 @@ import { ModelManager } from './ai/ModelManager';
 import { PredictionBadge } from './ai/PredictionBadge';
 import { addNewDefaults, DEFAULT_MARK_TYPES } from './utils/markTypes';
 import { aiTargetFiles, applyAutoFill, applyPrediction, isAiTargetView, predictionForPoint, UNSET_MARK } from './ai/pointPrediction';
-import { isoDate, readHandoffRef, receiveFromSurvia, sendMarksToSurvia, stripHandoffRef, type SurviaMark, type SurviaRef } from './utils/surviaHandoff';
+import { isoDate, orderBySurvia, readHandoffRef, receiveFromSurvia, sendMarksToSurvia, stripHandoffRef, type SurviaMark, type SurviaRef } from './utils/surviaHandoff';
 import { COMPRESSION_MODES, compressImage, isImageFile, mapPool, type CompressionModeKey } from './utils/imageLoad';
 import { clearWork, deleteOriginals, loadOriginals, loadWork, putOriginal, saveWork } from './utils/workStore';
 import { LearnPanel } from './learn/LearnPanel';
@@ -253,7 +253,8 @@ export default function App() {
         const q = a && (a.setting || a.kind) ? { ...p, setting: a.setting, kind: a.kind } : p;
         return m && q.markType === "未設定" ? { ...q, markType: m.markType, fromSurvia: true } : q;
       });
-      return applyAutoFill(withMarks, markTypes, ai.currentModelId());
+      // 点の並びは SURVIA の境界点の順（SURVIA から開いたときだけ。名前順にしない）
+      return applyAutoFill(orderBySurvia(withMarks, marks), markTypes, ai.currentModelId());
     });
     setIsProcessing(false);
     if (newFileData.length > 0) setActiveTab('edit');
