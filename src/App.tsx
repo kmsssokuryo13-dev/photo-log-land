@@ -282,6 +282,9 @@ export default function App() {
       try {
         const got = await receiveFromSurvia(ref);
         if (got.siteName) setLedgerSettings(s => ({ ...s, siteName: got.siteName }));
+        // 台帳の見出しも SURVIA が渡す点で決めたものにする（2026-12-11 ユーザー。この後は台帳で変えられる）
+        const ledgerType = got.ledgerType;
+        if (ledgerType) setLedgerSettings(s => ({ ...s, ledgerType }));
         // SURVIA の案件で始め直す（前回の自動保存は使わない）
         await clearWork().catch(() => undefined);
         const { added, skipped } = await addFiles(got.files, got.marks);

@@ -19,6 +19,12 @@ describe('一覧の形', () => {
   it('現場名・境界標・写真（更新日時つき）を読む', () => {
     expect(parseManifest(ok)).toEqual({ siteName: '架空市架空町地内', marks: [{ name: 'P1', markType: '金属標' }], photos: [{ index: 0, name: 'P1遠景.jpg', modified: 1762128000000 }] });
   });
+  it('台帳の見出しを読む（知っている値だけ。2026-12-11）', () => {
+    expect(parseManifest({ ...ok, ledgerType: '器械点設置写真' })!.ledgerType).toBe('器械点設置写真');
+    expect(parseManifest({ ...ok, ledgerType: '境界標識設置写真' })!.ledgerType).toBe('境界標識設置写真');
+    expect(parseManifest({ ...ok, ledgerType: '<b>x</b>' })!.ledgerType).toBeUndefined();
+    expect(parseManifest(ok)!.ledgerType).toBeUndefined();
+  });
   it('建物の一覧・形の違うものは読まない', () => {
     expect(parseManifest({ ...ok, kind: 'survia-photo-building-handoff' })).toBeNull();
     expect(parseManifest({ ...ok, photos: [{ index: 0, name: '../a.jpg' }] })).toBeNull();
