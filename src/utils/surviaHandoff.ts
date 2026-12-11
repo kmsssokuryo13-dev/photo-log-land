@@ -17,7 +17,9 @@ export type SurviaRef = { port: number; token: string };
 export const SURVIA_SETTINGS = ['新設', '既設'] as const;
 export const SURVIA_KINDS = ['筆界点', '分割点'] as const;
 export type SurviaMark = { name: string; markType: string; setting?: string; kind?: string };
-export type SurviaManifest = { siteName: string; marks: SurviaMark[]; photos: { index: number; name: string; modified: number }[] };
+/** 台帳の見出し（台帳の種類）。SURVIA が渡す点で決める（器械点等なら器械点設置写真。2026-12-11 ユーザー）。古い SURVIA は送らない。 */
+export const SURVIA_LEDGER_TYPES = ['境界標識設置写真', '器械点設置写真'] as const;
+export type SurviaManifest = { siteName: string; marks: SurviaMark[]; photos: { index: number; name: string; modified: number }[]; ledgerType?: string };
 /** SURVIA へ戻す点。photoDates は左・右の写真の撮影日（YYYY-MM-DD か空）。 */
 export type SurviaPoint = { name: string; markType: string; photoDates: [string, string] };
 
@@ -79,7 +81,9 @@ export const parseManifest = (v: unknown): SurviaManifest | null => {
     const modified = typeof p.modified === 'number' && Number.isFinite(p.modified) && p.modified > 0 ? p.modified : 0;
     photos.push({ index: p.index as number, name: p.name, modified });
   }
-  return { siteName: v.siteName, marks, photos };
+  // 見出しは知っている値だけ（知らない値は無視して、今の見出しのまま）
+  const ledgerType = (SURVIA_LEDGER_TYPES as readonly unknown[]).includes(v.ledgerType) ? v.ledgerType as string : undefined;
+  return { siteName: v.siteName, marks, photos, ...(ledgerType ? { ledgerType } : {}) };
 };
 
 const get = async (url: string) => {
@@ -99,7 +103,7 @@ export const receiveFromSurvia = async (ref: SurviaRef, onProgress?: (done: numb
     files.push(new File([await res.blob()], p.name, { type, ...(p.modified ? { lastModified: p.modified } : {}) }));
     onProgress?.(files.length, manifest.photos.length);
   }
-  return { siteName: manifest.siteName, marks: manifest.marks, files };
+  return { siteName: manifest.siteName, marks: manifest.marks, files, ledgerType: manifest.ledgerType };
 };
 
 /** 日付（ファイルの更新日時）を YYYY-MM-DD に（無ければ空）。 */
